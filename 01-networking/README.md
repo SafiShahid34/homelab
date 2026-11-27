@@ -8,7 +8,7 @@ pfSense as the firewall and router, VLAN segmentation, VPN for remote access, an
 <!-- What problem were you solving? e.g. segment lab traffic from home devices, secure remote access, visibility into security events. -->
 
 ## Design
-<!-- Diagram (put it in ../assets/diagrams/) and a short explanation. Link to ../docs/network-map.md for the VLAN/subnet table. -->
+<!-- Diagram and a short explanation, plus the VLAN/subnet table. -->
 
 ## Build
 
