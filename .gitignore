@@ -1,0 +1,28 @@
+# --- Secrets: never commit these ---
+.env
+.env.*
+*.key
+*.pem
+*.p12
+*.pfx
+*.ovpn
+wg*.conf
+secrets.*
+credentials.*
+
+# Raw pfSense backups contain password hashes and keys
+config-*.xml
+config.xml
+
+# Commit sanitized copies with an .example suffix instead, e.g. wg0.conf.example
+!*.example
+
+# --- OS / editor junk ---
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+
+# --- Logs and local data ---
+*.log
