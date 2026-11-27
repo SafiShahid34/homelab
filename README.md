@@ -1,71 +1,104 @@
 # 🖥️ Homelab
 
-My Proxmox VE environment. It runs my network edge, file sharing, and the VMs that host my production apps. Each project below covers the design, the build, sanitized configs, and what broke along the way.
+This is my homelab: a small Dell OptiPlex 7060 that runs a lot more than it probably should. It runs Proxmox VE 9, which splits one machine into a bunch of virtual servers, each with its own job.
+
+Everything sits behind a pfSense firewall that carves the network into six VLANs. My apps, CI runner, monitoring and patching each get their own segment, and pfSense decides what's allowed to talk to what. On top of that I run Prometheus, Grafana and Loki to keep an eye on everything, a file server for my own cloud storage, and a self-hosted GitHub runner that deploys my projects automatically whenever I push code.
+
+
+## Background
+
+
+This whole thing started small. I was learning networking, so I picked up a switch to practice on, and pretty quickly figured out a switch on its own can only teach you so much. I had an old OptiPlex I'd picked up from a previous job, so I threw in more RAM and an SSD and turned it into a server
+
+From there it snowballed. One server became a portfolio site, then a file server, and once I had real stuff running I needed patching and monitoring to keep it all healthy. Along the way it picked up an 8 TB hard drive and even more RAM
+
+I got into this for networking and nothing else, but it opened the door to Linux, hypervisors, containers, cloud, and actually deploying apps with CI/CD. Not bad for an old office PC. And I'm not done yet: future plans include a SIEM, VPN routing, an ad-blocking DNS server, a local AI model, and CPU/RAM upgrades for more resources
+
+This repo documents my homelab's architecture, the design decisions behind it, and my thoughts as it keeps evolving, with case studies of the builds along the way
 
 ## Architecture
 
 ```mermaid
 flowchart TB
-    internet(("Internet"))
-    remote(["Remote devices"])
+    internet(("Internet")) -->|"WAN · NIC 1"| pf["pfSense Server<br/>firewall · router"]
 
-    subgraph PVE["Proxmox VE host"]
-        pf["pfSense<br/>firewall · VPN"]
-        lan{{"LAN / VLANs"}}
-        siem["SIEM"]
-        files["Nextcloud + Linux file share"]
-        web["Portfolio website"]
-        trader["Claude AI Trader"]
-        ai["Local AI VM<br/>GTX 1070 Ti passthrough"]
-
-        pf --> lan
-        lan --> siem
-        lan --> files
-        lan --> web
-        lan --> trader
-        lan --> ai
+    subgraph V1["VLAN 1 · LAN (NIC 2 + 3)"]
+        fs["File Server"]
     end
 
-    internet --> pf
-    remote -. VPN .-> pf
+    subgraph V2["VLAN 2 · Apps"]
+        app["Website Server"]
+    end
+
+    subgraph V3["VLAN 3 · CI"]
+        runner["GitHub Runner Server"]
+    end
+
+    subgraph V4["VLAN 4 · Trading"]
+        trader["Claude Trader Server"]
+    end
+
+    subgraph V5["VLAN 5 · Monitoring"]
+        mon["Monitoring Server"]
+    end
+
+    subgraph V6["VLAN 6 · Patching"]
+        patch["Patching Server"]
+    end
+
+    pf --> V1 & V2 & V3 & V4 & V5 & V6
+    V1 -->|"NIC 2"| ap["Ubiquiti access point"]
+    runner -.->|"deploys"| app
+    runner -.->|"deploys"| trader
 ```
 
 ## Hardware
 
 | Component | Spec |
 |---|---|
-| CPU | TODO |
-| RAM | TODO |
-| Storage | TODO |
-| GPU | NVIDIA GTX 1070 Ti, passed through to the Local AI VM |
-| NIC(s) | TODO |
-| Hypervisor | Proxmox VE TODO |
+| Host | Dell OptiPlex 7060 SFF |
+| CPU | Intel Core i5-9500, 6 cores / 6 threads, 3.0 GHz |
+| RAM | 48 GB DDR4-2666 (2×8 GB Micron + 2×16 GB Crucial) |
+| Storage | Samsung 850 EVO 250 GB SSD (Proxmox + VM disks) · Seagate 8 TB HDD (bulk storage) |
+| GPU | Intel UHD 630 (integrated) |
+| NIC 1 | onboard NIC |
+| NIC 2 | Intel I350 port 1 |
+| NIC 3 | Intel I350 port 2 |
+| Hypervisor | Proxmox |
 
 ## VMs and containers
 
-| ID | Name | Type | OS | vCPU | RAM | Role |
-|---|---|---|---|---|---|---|
-| TODO | pfsense | VM | pfSense CE | | | Firewall, routing, VPN |
-| TODO | siem | | | | | Security event collection |
-| TODO | nextcloud | | | | | Nextcloud |
-| TODO | fileshare | | | | | Linux file share |
-| TODO | portfolio | | | | | Portfolio website |
-| TODO | ai-trader | | | | | Claude AI Trader |
-| TODO | local-ai | VM | | | | Local AI, GPU passthrough |
+No LXCs yet.
+
+| Name | OS | vCPU | RAM | Status | Role |
+|---|---|---|---|---|---|
+| Monitoring Server | Debian 13 | 1 | 4 GB | Running | Prometheus, Grafana, Loki |
+| pfSense Server | pfSense CE | 1 | 2 GB | Running | Firewall, routing, VLANs |
+| Patching Server | Debian 13 | 1 | 2 GB | Running | Patch management |
+| Website Server | Debian 13 | 1 | 2 GB | Running | Application server |
+| GitHub Runner Server | Debian 13 | 1 | 2 GB | Running | Self-hosted GitHub Actions runner |
+| Claude Trader Server | Debian 13 | 1 | 4 GB | Running | Claude AI Trader |
+| File Server | Debian 13 | 1 | 4 GB | Running | Nextcloud + Linux file share |
+<!-- | siem | – | – | – | Planned | SIEM | -->
+<!-- | local-ai | – | – | – | Planned | Local AI (GTX 1070 Ti) | -->
 
 ## Projects
 
 | # | Project | Covers |
 |---|---|---|
-| 01 | [Networking](01-networking/) | pfSense, VLANs, VPN, SIEM |
+| 01 | [Networking](01-networking/) | pfSense, VLANs, SIEM (Future) |
 | 03 | [File sharing](03-file-sharing/) | Nextcloud, Linux shares |
 
-## Apps deployed from this lab
 
-- [portfolio-website](https://github.com/USERNAME/portfolio-website)
-- [claude-ai-trader](https://github.com/USERNAME/claude-ai-trader)
-- [local-ai-lab](https://github.com/USERNAME/local-ai-lab)
+
+<!--## Roadmap -->
+
+<!-- What's next: planned VMs (siem, local-ai), upcoming write-ups, hardware upgrades. -->
+
+<!--## Lessons learned -->
+
+<!-- Lab-wide takeaways: what broke, what you'd design differently, what surprised you. -->
 
 ## A note on configs
 
-Everything in `configs/` is sanitized. Public IPs, hostnames, keys and credentials are removed or replaced with placeholders, and every push is scanned for secrets.
+Everything in `configs/` is sanitized. Public addresses, hostnames, keys and credentials are removed or replaced with placeholders, and every push is scanned for secrets
