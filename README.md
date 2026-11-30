@@ -96,14 +96,13 @@ Every VM except pfSense runs Debian 13, on purpose. One OS means one patching ro
 
 I also picked Debian for its size. A minimal install with no desktop gives me a stripped-down base where I add only the tools each server needs. Less running means less to patch and lighter VMs, which lets me make the most of my compact SSD. pfSense is the exception, since it's a firewall appliance with its own FreeBSD-based OS.
 
+## Upgrades
 
-<!--## Roadmap -->
+**RAM:** I have a 32 GB kit that I'll be putting through a full memtest soon. If it passes every test, it goes in, and the testing and install will get written up here as a future case study.
 
-<!-- What's next: planned VMs (siem, local-ai), upcoming write-ups, hardware upgrades. -->
+**CPU:** I'm planning a processor upgrade for more cores, so I can run more VMs. It also lays the groundwork for the local AI VM I have planned.
 
-<!--## Lessons learned -->
-
-<!-- Lab-wide takeaways: what broke, what you'd design differently, what surprised you. -->
+**External storage:** Still brainstorming, but the goal is redundancy. Right now all my file data lives on a single hard drive, so if that drive fails, everything on it goes with it. An external storage setup would give me a second copy to back up to, so one dead drive doesn't mean lost data.
 
 ## A note on configs
 
