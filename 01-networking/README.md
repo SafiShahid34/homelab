@@ -64,7 +64,7 @@ The solid lines show where each network connects. The dotted arrows show two con
 
 ### Moving management off Wi-Fi
 
-Before the change, the Proxmox web UI and pfSense admin page were reachable from Home. Proxmox also still had an admin address on the modem side from the original install. Adding a Management subnet without removing those addresses would have left the old paths open.
+When I first started building VMs the Proxmox web UI and pfSense admin page were reachable from Home. Proxmox also still had an admin address on the modem side from the original install. Adding a Management subnet without removing those addresses would have left the old paths open.
 
 I gave NIC 3 its own Proxmox bridge, added an interface and DHCP subnet on pfSense, and moved the Proxmox host's admin address and default gateway there. I updated `/etc/hosts` so the Proxmox hostname resolved to its new address, then removed the old addresses from Home and the modem side. The File Server, access point and regular Wi-Fi devices stayed on Home.
 
@@ -74,12 +74,12 @@ The dedicated port earned its keep almost immediately. After locking down the fi
 
 I built the rules around what a device actually needs to do. A phone needs DNS from pfSense. It doesn't need the pfSense login page. A server may need internet access for updates without needing any access to the hypervisor.
 
-| Source | Rule logic | Reason |
+| Source | Rule | Why |
 |---|---|---|
-| Regular Home devices | Allow DNS to pfSense, then block access to pfSense itself, Management and the modem subnet. | Home keeps name resolution without exposing the admin interfaces. |
-| Admin laptop on Home | Two pass rules above the Home blocks allow my laptop's mapped Ethernet addresses to reach pfSense and Management. | I can administer the lab from my desk without granting that access to every Home device. |
-| Server segments | Inbound floating rules marked **quick** block access to Management and to pfSense admin ports: SSH, HTTP and HTTPS. | The servers keep DNS and internet access, but can't use those paths to administer the infrastructure. |
-| Dedicated Management port | Gives me a physical connection to the admin subnet. | I can recover when a Home rule or laptop DHCP mapping doesn't behave as expected. |
+| Home devices | Allow DNS to pfSense. Block pfSense, Management and the modem subnet. | DNS works, admin pages stay hidden |
+| Admin laptop | Pass rules for its two wired adapters, pinned by MAC | Admin from my desk, not from every device |
+| Servers | Block Management and pfSense's admin pages | Servers get internet, not admin access |
+| Management port | Physical link to the admin subnet | A way back in if a rule breaks |
 
 My laptop has two Ethernet adapters. I gave each one a DHCP static mapping and put both addresses in an `ADMIN_HOSTS` alias. The exception is tied to those wired addresses; it doesn't follow my laptop onto Wi-Fi. I grouped the pfSense admin ports in an `ADMIN_PORTS` alias and disabled the LAN anti-lockout rule so it wouldn't override the restriction I had just built.
 
@@ -90,10 +90,10 @@ I applied the lockdown with small PHP scripts over SSH using pfSense's configura
 
 ### What broke
 
-- **Proxmox wouldn't attach the new network card to pfSense.** I'd created the new Management bridge, but Proxmox keeps network changes pending until you click *Apply Configuration*, so the bridge didn't exist yet. Once it was applied, pfSense still couldn't see the new card until I fully shut the VM down and started it again from Proxmox. A reboot from inside pfSense isn't enough.
-- **Scripts I pasted into pfSense just hung.** pfSense's default shell is `tcsh`, and my scripts were written for `sh`, so `tcsh` never recognized where they ended. Typing `sh` first and then pasting fixed it.
-- **A DHCP reservation doesn't replace an existing lease.** I reserved a fixed address for my laptop in pfSense, but the laptop kept the address it already had, and pfSense kept honoring the old lease. The reservation only took effect after I deleted that lease, restarted the DHCP service, and had the laptop request a new address.
-- **The type of failure told me where to look.** Right after the lockdown, the Proxmox web UI wouldn't load from the Home network. Chrome waited about 30 seconds and then showed `ERR_TIMED_OUT`. pfSense's *block* action silently drops packets, so a timeout pointed to the firewall. A crashed or stopped service would have refused the connection instantly instead. Testing from the management port confirmed it: the page loaded immediately, so Proxmox was healthy, and the rule was doing exactly what I'd designed it to do.
+- **New NIC wouldn't attach.** Proxmox holds network changes until you click *Apply Configuration*. After that, pfSense only saw the card after a full VM stop/start, not a reboot.
+- **Pasted scripts hung.** pfSense defaults to `tcsh`. Typing `sh` first fixed it.
+- **DHCP reservation ignored.** The old lease won. I deleted it, restarted DHCP and renewed.
+- **Timeout = firewall.** Proxmox timed out from Home but loaded instantly from the management port. A block rule drops packets silently, so a timeout pointed to the firewall. A dead service would have refused the connection right away.
 
 
 ## 2 · Network-wide DNS ad blocking
