@@ -170,7 +170,7 @@ The two services take different paths through the tunnel. Nextcloud is a web app
 
 I chose this over the traditional approach of opening ports on my firewall, and it came with trade-offs. On the plus side, nothing on my network is exposed to the internet, every connection is encrypted, and it works behind my ISP's router without any port forwarding. In return, I rely on Tailscale's service to coordinate connections, every device needs the Tailscale app, and relayed connections can be slower than direct ones. Remote traffic also reaches the file server through Tailscale rather than through pfSense, so Tailscale's device list decides who gets in, not my firewall rules. Finally, connecting gives my phone access to the file server only, not every device on my home network. That's deliberate, since it keeps a lost or compromised phone from reaching anything else.
 
-<p align="center"></p>
+<br>
 <p align="center">
   <img src="screenshots/tail.png" width="70%" alt="nslookup of an ad domain returning 0.0.0.0 from pfSense">
 </p>
