@@ -116,6 +116,7 @@ That also explains the limits. If a YouTube ad and the video come from the same 
 
 I wanted to be able to change my internet exit just by switching Wi-Fi networks. My regular Home SSID keeps using my ISP. For the second SSID, I chose a Proton WireGuard endpoint in Mexico. The idea is that a phone or laptop can join that network without installing a VPN client: the AP identifies its traffic, the switch carries it to pfSense, and pfSense handles the tunnel. Mexico is the exit I configured; verifying the public exit from a wireless client is part of my end-to-end test.
 
+<br/>
 ```mermaid
 flowchart TB
     home["Home SSID"] -->|"untagged"| ap["Ubiquiti AP"]
@@ -128,6 +129,7 @@ flowchart TB
     wifi -->|"Policy route<br/>+ NAT"| wg["PROTONWG<br/>WireGuard"]
     wg --> proton["Proton exit"]
 ```
+<br/>
 
 There are two pfSense interfaces because there are two different routing decisions here. `VPNWIFI` is the client-facing side: it's VLAN 50 on the existing LAN adapter, and it's where pfSense first sees a packet from the VPN SSID. This is where I can block that client from reaching Home or Management. `PROTONWG` is the tunnel-facing side: once a packet passes the client rules, the policy route selects the Proton gateway and outbound NAT translates the client's address to the tunnel address. The encrypted WireGuard traffic still leaves through my physical WAN to reach Proton. I didn't have to change the default gateway for the house.
 
