@@ -22,6 +22,7 @@ Once that foundation was in place, I used it for three things I wanted at home: 
 </div>
 
 <br>
+
 ## 1 · pfSense, segmentation and the management network
 
 The pfSense Server runs as a VM on my Dell OptiPlex 7060 SFF. The onboard Intel I219-LM connects to the modem. An Intel I350 dual-port card handles the other two physical connections: NIC 2 goes to my Cisco switch for Home, and NIC 3 gives me a dedicated way into Management.
