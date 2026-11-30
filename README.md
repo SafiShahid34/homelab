@@ -53,8 +53,8 @@ flowchart TB
 
     pf --> V1 & V2 & V3 & V4 & V5 & V6
     pf -->|"NIC 3"| nic3["<br/><br/><br/>"]
-    V1 -->|"NIC 2"| sw["Cisco Catalyst 2960X"]
-    sw --> ap["Ubiquiti access point"]
+    V1 -->|"NIC 2"| sw["Cisco 2960X"]
+    sw --> ap["Ubiquiti AP"]
     runner -.->|"deploys"| app
     runner -.->|"deploys"| trader
 
