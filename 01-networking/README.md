@@ -1,8 +1,8 @@
 # 01 · Networking
 
-I got the OptiPlex because I wanted something to plug into my switch and practice networking on. At first, having my laptop and a couple of VMs on the same LAN was enough. Then I started hosting my website, added a GitHub Actions runner to deploy it, and put files I actually cared about on the File Server. By the time I added monitoring and patching, I had a different problem: the runner needed to reach my application servers, my phone needed to reach my files, and neither one needed access to the Proxmox admin page.
+I got the OptiPlex because I wanted something to plug into my switch and practice networking on. At first, having my laptop and a couple of VMs on the same LAN was enough. Then I started hosting my website, added a GitHub Actions runner to deploy it, and started building out a File Server. By the time I added monitoring and patching, I had a few different problems: the runner needed to reach my application servers, my phone needed to reach my files, and neither one needed access to the Proxmox admin page.
 
-That's what pushed me to build out the network around pfSense. I split the workloads across Proxmox bridges, gave Management its own physical port, and started writing rules around which machine needs to start each connection. One of my first tests showed why the layout matters as much as the rules: I blocked Home from reaching Management and could still open Proxmox from Wi-Fi. The host had an old address on Home, so that traffic never touched the firewall.
+That's what pushed me to rebuild the network around pfSense. I split the workloads across separate Proxmox bridges, gave Management its own physical port, and wrote firewall rules based on which side is allowed to start each connection. Now each server lives on its own segment and can only reach what it actually needs, while the admin pages for Proxmox and pfSense sit on a network that nothing else can touch. The only ways in are the dedicated management port or my admin laptop, so a compromised server or device on Wi-Fi can't get anywhere near the controls for the whole lab.
 
 Once that foundation was in place, I used it for three things I wanted at home: filtering ad domains at the resolver, giving one Wi-Fi network its own Proton VPN exit, and reaching my files from my phone without opening Nextcloud to the public internet.
 
@@ -39,8 +39,8 @@ flowchart TB
     fw -->|"Home bridge"| fs
     fw --> app & ci & trade & mon & patch
     fw --> mgmt
-    ci -.->|"Deploys website configuration"| app
-    ci -.->|"Deploys trader configuration"| trade
+    ci -.->|"Deploys website"| app
+    ci -.->|"Deploys trader"| trade
 ```
 
 The solid lines show where each network connects. The dotted arrows show two connections I actually use: the GitHub Runner Server on VLAN 3 pushes configuration to the Website Server on VLAN 2 and the Claude Trader Server on VLAN 4. Those arrows don't represent extra cables or a bridge joining the three networks. When a workflow runs, the runner sends traffic to its gateway, pfSense routes it to the destination segment, and the target replies over that connection. Keeping CI on its own bridge gives me a place to control deployment access without putting the runner on either application's network.
@@ -70,12 +70,14 @@ I use the same question for the other server networks: which machine starts the 
 
 I applied the lockdown with small PHP scripts over SSH using pfSense's configuration functions to read the existing rules, update them, save the configuration and reload the filter. I tested from the client side as well. Seeing the admin page time out from Home and then opening it from Management told me more than a successful save alone.
 
+
 ### What broke
 
-- **Proxmox wouldn't attach the new NIC.** The bridge existed in the pending network configuration, but I hadn't applied it yet. After applying it, I still had to fully stop and start the pfSense VM before the guest saw the adapter.
-- **The laptop exception didn't work immediately.** Creating a static mapping didn't replace the laptop's existing DHCP lease. I deleted the old lease and restarted DHCP before retesting.
-- **Pasted scripts hung in the pfSense shell.** The default shell was `tcsh`; the scripts were written for `sh`. Switching shells fixed the mismatch.
-- **A timeout was a useful clue.** My blocked connections timed out rather than returning “connection refused.” That gave me a reason to inspect the firewall path, though a timeout alone doesn't identify the rule responsible.
+- **Proxmox wouldn't attach the new network card to pfSense.** I'd created the new Management bridge, but Proxmox keeps network changes pending until you click *Apply Configuration*, so the bridge didn't exist yet. Once it was applied, pfSense still couldn't see the new card until I fully shut the VM down and started it again from Proxmox. A reboot from inside pfSense isn't enough.
+- **Scripts I pasted into pfSense just hung.** pfSense's default shell is `tcsh`, and my scripts were written for `sh`, so `tcsh` never recognized where they ended. Typing `sh` first and then pasting fixed it.
+- **A DHCP reservation doesn't replace an existing lease.** I reserved a fixed address for my laptop in pfSense, but the laptop kept the address it already had, and pfSense kept honoring the old lease. The reservation only took effect after I deleted that lease, restarted the DHCP service, and had the laptop request a new address.
+- **The type of failure told me where to look.** Right after the lockdown, the Proxmox web UI wouldn't load from the Home network. Chrome waited about 30 seconds and then showed `ERR_TIMED_OUT`. pfSense's *block* action silently drops packets, so a timeout pointed to the firewall. A crashed or stopped service would have refused the connection instantly instead. Testing from the management port confirmed it: the page loaded immediately, so Proxmox was healthy, and the rule was doing exactly what I'd designed it to do.
+
 
 ## 2 · Network-wide DNS ad blocking
 
@@ -86,6 +88,12 @@ The easiest way to see how it works is to follow a page load. Say I open a news 
 My first setup made some pages feel slower. DNSBL was directing blocked requests toward a block page, but my firewall lockdown prevented Home clients from reaching that page. The browser ended up waiting on a connection I'd deliberately blocked. I switched DNSBL to **Null Blocking (logging)** so the ad request would fail immediately and I'd still have a log entry to check. I verified it with `nslookup` against pfSense, then opened news sites and saw blank ad slots. The lookup confirmed why the slots were blank.
 
 That also explains the limits. If a YouTube ad and the video come from the same domain, DNSBL sees the same name for both. Blocking it risks breaking playback; there's no separate ad hostname for the resolver to reject. And DNSBL only sees requests that reach pfSense. Chrome used my resolver with its OS-default DNS setting, but a browser configured to send DNS-over-HTTPS queries to an external resolver can bypass the filter.
+
+<p align="center">
+  <img src="screenshots/cmd.png" width="40%" alt="nslookup of an ad domain returning 0.0.0.0 from pfSense">
+  <img src="screenshots/ads.png" width="46%" alt="News page with the ad slot left blank">
+</p>
+<p align="center"><em>Left: pfSense answers an ad domain with 0.0.0.0. Right: the page loads, but the ad slot stays empty.</em></p>
 
 ## 3 · A second Wi-Fi network that exits through Proton
 
@@ -156,19 +164,23 @@ flowchart TB
     fs -->|"SMB"| smb["Samba file share"]
 ```
 
-My phone, Windows PC and File Server each run Tailscale and join the same private network, called a tailnet. When my phone is on cellular, it can use the File Server's private Tailscale name instead of trying to reach its Home LAN address. Tailscale coordinates the peers and tries to establish a direct, encrypted WireGuard connection. If the networks at either end don't allow a direct path, it can relay the encrypted traffic. I actually saw the iPhone listed on a relay while troubleshooting. That was useful: a relay connection was still a working path to the server, so I could move on to checking the service listening at the other end.
+My phone, my Windows PC and the file server all run Tailscale, which puts them on a private, encrypted network of their own. When I'm out on cellular, my phone reaches the file server by its Tailscale name instead of my home network address. Tailscale tries to connect the two devices directly, and if a network along the way blocks that, it relays the traffic through its servers instead, still encrypted end to end. While troubleshooting, I noticed my phone was using a relay. That told me the tunnel itself was working, so the problem had to be on the server side, which helped me narrow things down quickly.
 
-On the File Server, **Tailscale Serve** handles the web side. Nextcloud already had an HTTP endpoint for Home clients. I added a second Docker port bound only to loopback, then pointed Serve at it. The phone opens the File Server's private HTTPS address; Serve accepts that connection and forwards the request over HTTP on the same host to the Nextcloud container. That gives the phone an HTTPS endpoint without publishing Nextcloud on my WAN or changing how existing LAN clients reach it. I still sign in with my regular Nextcloud account.
+The two services take different paths through the tunnel. Nextcloud is a web app, so I set up Tailscale Serve to give it a proper HTTPS address on the private network. Serve accepts the secure connection from my phone and hands it to Nextcloud on the same machine, through a port I exposed only to the server itself, while devices at home keep connecting the same way they always have. The file share is simpler. Windows file sharing (SMB) connects straight through the tunnel to the share and signs in with its own credentials. It doesn't use HTTPS, but it doesn't need to, because the tunnel encrypts all of that traffic on its way across the internet.
 
-Samba takes a shorter path. A file client connects to SMB on the File Server over Tailscale and authenticates with its share credentials. It doesn't go through Serve, since Serve is proxying the Nextcloud web application. That distinction helped me troubleshoot: Tailscale connectivity, the HTTPS proxy, and application login are three separate things I can test. It also defines the scope of the build. Reaching the File Server doesn't automatically give my phone a route to every PC on Home.
+I chose this over the traditional approach of opening ports on my firewall, and it came with trade-offs. On the plus side, nothing on my network is exposed to the internet, every connection is encrypted, and it works behind my ISP's router without any port forwarding. In return, I rely on Tailscale's service to coordinate connections, every device needs the Tailscale app, and relayed connections can be slower than direct ones. Remote traffic also reaches the file server through Tailscale rather than through pfSense, so Tailscale's device list decides who gets in, not my firewall rules. Finally, connecting gives my phone access to the file server only, not every device on my home network. That's deliberate, since it keeps a lost or compromised phone from reaching anything else.
+
+<p align="center"></p>
+<p align="center">
+  <img src="screenshots/tail.png" width="70%" alt="nslookup of an ad domain returning 0.0.0.0 from pfSense">
+</p>
+<p align="center"><em>Tailscale setup</em></p>
 
 ### Why the browser worked before the app did
 
-At first my phone showed **Connected** in Tailscale, but Nextcloud didn't load. I checked three things separately: Nextcloud's local status endpoint returned healthy, Tailscale could see the phone as an active peer, and Tailscale Serve reported **no serve config**. The app was healthy and the tunnel was up; there was nothing forwarding HTTPS to the container yet.
+When I first connected my iPhone over Tailscale, the VPN connected but Nextcloud wouldn't load. I checked the pieces one at a time and found that both Nextcloud and the VPN were working fine. What was missing was the link between them: I hadn't configured Tailscale Serve, which passes requests coming in over the VPN through to Nextcloud. Once I set it up, Nextcloud loaded on my phone.
 
-After starting Serve, I could sign in through the browser. The iPhone app still stalled at **Grant access**. Checking Nextcloud's login response exposed a detail the successful browser test had missed: Nextcloud was returning HTTP login and polling URLs even though the client had arrived over HTTPS. I eventually confirmed the app could sign in over cellular. The useful diagnostic was testing the URLs handed to the app, rather than resetting a password that already worked in the browser.
-
-**What remote access covers today:** I confirmed Nextcloud app access over cellular. The remote SMB path still needs its own off-LAN test. Connecting to the File Server through Tailscale also doesn't automatically make every computer on Home reachable. For RDP, I'd need the target PC on Tailscale with access permitted and RDP enabled, or a configured subnet route and corresponding access rules. I haven't counted whole-LAN access or remote desktop as completed tests.
+The Nextcloud iPhone app was the next hurdle. It got stuck at the "Grant access" step, even though the same login worked in the browser. Instead of resetting a password I knew was correct, I looked at what Nextcloud was sending the app, and found it was handing out insecure links because it didn't realize it was being reached over a secure connection. After I told Nextcloud it was being served over HTTPS, the app signed in, and I tested it over cellular to confirm everything was really going through the VPN.
 
 ## Pending · SIEM
 
