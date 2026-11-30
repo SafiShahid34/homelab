@@ -118,14 +118,14 @@ I wanted to be able to change my internet exit just by switching Wi-Fi networks.
 
 ```mermaid
 flowchart TB
-    home["Home SSID"] -->|"Native · untagged"| ap["Ubiquiti access point"]
-    vpn["VPN SSID"] -->|"Tagged · VLAN 50"| ap
-    ap -->|"PoE injector and patch panel"| sw["Cisco 2960X"]
-    sw -->|"Server uplink · native Home + VLAN 50"| bridge["NIC 2 · Proxmox LAN bridge"]
-    bridge --> lan["pfSense · Home interface"]
-    bridge --> wifi["pfSense · VPNWIFI"]
-    lan --> isp["Regular ISP exit"]
-    wifi -->|"Policy route + outbound NAT"| wg["PROTONWG · WireGuard"]
+    home["Home SSID"] -->|"untagged"| ap["Ubiquiti AP"]
+    vpn["VPN SSID"] -->|"VLAN 50"| ap
+    ap -->|"PoE + patch panel"| sw["Cisco 2960X"]
+    sw -->|"Trunk<br/>Home + VLAN 50"| bridge["NIC 2<br/>Proxmox LAN bridge"]
+    bridge --> lan["pfSense<br/>Home"]
+    bridge --> wifi["pfSense<br/>VPNWIFI"]
+    lan --> isp["ISP exit"]
+    wifi -->|"Policy route<br/>+ NAT"| wg["PROTONWG<br/>WireGuard"]
     wg --> proton["Proton exit"]
 ```
 
