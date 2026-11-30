@@ -1,6 +1,6 @@
 # 🖥️ Homelab
 
-This is my homelab: a small Dell OptiPlex 7060 that runs a lot more than it probably should. It runs Proxmox VE 9, which splits one machine into a bunch of virtual servers, each with its own job.
+This is my homelab: a small Dell OptiPlex 7060 SFF that runs a lot more than it probably should. It runs Proxmox VE 9, which splits one machine into a bunch of virtual servers, each with its own job.
 
 Everything sits behind a pfSense firewall that carves the network into six VLANs. My apps, CI runner, monitoring and patching each get their own segment, and pfSense decides what's allowed to talk to what. On top of that I run Prometheus, Grafana and Loki to keep an eye on everything, a file server for my own cloud storage, and a self-hosted GitHub runner that deploys my projects automatically whenever I push code.
 
@@ -17,7 +17,7 @@ This whole thing started small. I was learning networking, so I picked up a swit
 
 From there it snowballed. One server became a portfolio site, then a file server, and once I had real stuff running I needed patching and monitoring to keep it all healthy. Along the way it picked up an 8 TB hard drive and even more RAM
 
-I got into this for networking and nothing else, but it opened the door to Linux, hypervisors, containers, cloud, and actually deploying apps with CI/CD. Not bad for an old office PC. And I'm not done yet: future plans include a SIEM, VPN routing, an ad-blocking DNS server, a local AI model, and CPU/RAM upgrades for more resources
+I got into this for networking and nothing else, but it opened the door to Linux, hypervisors, containers, cloud, and actually deploying apps with CI/CD. Not bad for an old office PC. And I'm not done yet: future plans include a SIEM, a local AI model, and CPU/RAM upgrades for more resources
 
 This repo documents my homelab's architecture, the design decisions behind it, and my thoughts as it keeps evolving, with case studies of the builds along the way
 
