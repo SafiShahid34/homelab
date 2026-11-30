@@ -6,6 +6,10 @@ That's what pushed me to rebuild the network around pfSense. I split the workloa
 
 Once that foundation was in place, I used it for three things I wanted at home: filtering ad domains at the resolver, giving one Wi-Fi network its own Proton VPN exit, and reaching my files from my phone without opening Nextcloud to the public internet.
 
+<br>
+
+<div align="center">
+
 | # | Section | Covers |
 |---|---|---|
 | 1 | [pfSense, segmentation and the management network](#1--pfsense-segmentation-and-the-management-network) | Proxmox bridges, management port, firewall rules, what broke |
@@ -15,6 +19,9 @@ Once that foundation was in place, I used it for three things I wanted at home: 
 | 5 | [Scripts](#5--scripts) | PHP, Terraform, JSON, Python |
 | – | [SIEM](#pending--siem) | Wazuh (future) |
 
+</div>
+
+<br>
 ## 1 · pfSense, segmentation and the management network
 
 The pfSense Server runs as a VM on my Dell OptiPlex 7060 SFF. The onboard Intel I219-LM connects to the modem. An Intel I350 dual-port card handles the other two physical connections: NIC 2 goes to my Cisco switch for Home, and NIC 3 gives me a dedicated way into Management.
