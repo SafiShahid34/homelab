@@ -6,6 +6,15 @@ That's what pushed me to rebuild the network around pfSense. I split the workloa
 
 Once that foundation was in place, I used it for three things I wanted at home: filtering ad domains at the resolver, giving one Wi-Fi network its own Proton VPN exit, and reaching my files from my phone without opening Nextcloud to the public internet.
 
+| # | Section | Covers |
+|---|---|---|
+| 1 | [pfSense, segmentation and the management network](#1--pfsense-segmentation-and-the-management-network) | Proxmox bridges, management port, firewall rules, what broke |
+| 2 | [Network-wide DNS ad blocking](#2--network-wide-dns-ad-blocking) | pfBlockerNG, DNSBL, null blocking, limits |
+| 3 | [A second Wi-Fi network through Proton](#3--a-second-wi-fi-network-that-exits-through-proton) | VLAN 50, Catalyst 2960X trunks, UniFi SSIDs, WireGuard, kill switch |
+| 4 | [Remote access with Tailscale](#4--remote-access-to-the-file-server-with-tailscale) | Tailscale Serve, Nextcloud, SMB share, troubleshooting |
+| 5 | [Scripts](#5--scripts) | PHP, Terraform, JSON, Python |
+| – | [SIEM](#pending--siem) | Wazuh (future) |
+
 ## 1 · pfSense, segmentation and the management network
 
 The pfSense Server runs as a VM on my Dell OptiPlex 7060 SFF. The onboard Intel I219-LM connects to the modem. An Intel I350 dual-port card handles the other two physical connections: NIC 2 goes to my Cisco switch for Home, and NIC 3 gives me a dedicated way into Management.
@@ -181,6 +190,8 @@ I chose this over the traditional approach of opening ports on my firewall, and 
 When I first connected my iPhone over Tailscale, the VPN connected but Nextcloud wouldn't load. I checked the pieces one at a time and found that both Nextcloud and the VPN were working fine. What was missing was the link between them: I hadn't configured Tailscale Serve, which passes requests coming in over the VPN through to Nextcloud. Once I set it up, Nextcloud loaded on my phone.
 
 The Nextcloud iPhone app was the next hurdle. It got stuck at the "Grant access" step, even though the same login worked in the browser. Instead of resetting a password I knew was correct, I looked at what Nextcloud was sending the app, and found it was handing out insecure links because it didn't realize it was being reached over a secure connection. After I told Nextcloud it was being served over HTTPS, the app signed in, and I tested it over cellular to confirm everything was really going through the VPN.
+
+## 5 · scripts
 
 ## Pending · SIEM
 
