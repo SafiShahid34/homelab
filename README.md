@@ -36,11 +36,11 @@ flowchart TB
     end
 
     subgraph V3["VLAN 3 · CI"]
-        runner["GitHub Runner Server"]
+        runner["GitHub Runner"]
     end
 
     subgraph V4["VLAN 4 · Trading"]
-        trader["Claude Trader Server"]
+        trader["Claude Trader"]
     end
 
     subgraph V5["VLAN 5 · Monitoring"]
