@@ -196,7 +196,7 @@ I chose this over the traditional approach of opening ports on my firewall, and 
 </p>
 <p align="center"><em>Tailscale setup</em></p>
 
-### Roadblock; Why the browser worked before the app did
+### Roadblock: Why the browser worked before the app did
 
 When I first connected my iPhone over Tailscale, the VPN connected but Nextcloud wouldn't load. I checked the pieces one at a time and found that both Nextcloud and the VPN were working fine. What was missing was the link between them: I hadn't configured Tailscale Serve, which passes requests coming in over the VPN through to Nextcloud. Once I set it up, Nextcloud loaded on my phone.
 
