@@ -27,7 +27,7 @@ This repo documents my homelab's architecture, the design decisions behind it, a
 flowchart TB
     internet(("Internet")) -->|"WAN · NIC 1"| pf["pfSense Server<br/>firewall · router"]
 
-    subgraph V1["VLAN 1 · LAN (NIC 2 + 3)"]
+    subgraph V1["VLAN 1 · LAN (NIC 2)"]
         fs["File Server"]
     end
 
@@ -52,9 +52,13 @@ flowchart TB
     end
 
     pf --> V1 & V2 & V3 & V4 & V5 & V6
-    V1 -->|"NIC 2"| ap["Ubiquiti access point"]
+    pf -->|"NIC 3"| nic3["<br/><br/><br/>"]
+    V1 -->|"NIC 2"| sw["Cisco Catalyst 2960X"]
+    sw --> ap["Ubiquiti access point"]
     runner -.->|"deploys"| app
     runner -.->|"deploys"| trader
+
+    style nic3 fill:none,stroke:none
 ```
 
 ## Hardware
@@ -86,7 +90,11 @@ No LXCs yet.
 | File Server | Debian 13 | 1 | 4 GB | Running | Nextcloud + Linux file share |
 <!-- | siem | – | – | – | Planned | SIEM | -->
 <!-- | local-ai | – | – | – | Planned | Local AI (GTX 1070 Ti) | -->
+### Why Debian for everything?
 
+Every VM except pfSense runs Debian 13, on purpose. One OS means one patching routine, one package manager and one way of managing services, so admin work stays boring. That's exactly what I want for these servers, because boring here means reliable.
+
+I also picked Debian for its size. A minimal install with no desktop gives me a stripped-down base where I add only the tools each server needs. Less running means less to patch and lighter VMs, which lets me make the most of my compact SSD. pfSense is the exception, since it's a firewall appliance with its own FreeBSD-based OS.
 
 
 <!--## Roadmap -->
