@@ -5,6 +5,11 @@ This is my homelab: a small Dell OptiPlex 7060 that runs a lot more than it prob
 Everything sits behind a pfSense firewall that carves the network into six VLANs. My apps, CI runner, monitoring and patching each get their own segment, and pfSense decides what's allowed to talk to what. On top of that I run Prometheus, Grafana and Loki to keep an eye on everything, a file server for my own cloud storage, and a self-hosted GitHub runner that deploys my projects automatically whenever I push code.
 
 
+| # | Projects | Covers |
+|---|---|---|
+| 01 | [Networking](01-networking/) | pfSense, VLANs, SSIDs, VPN, SIEM (Future) |
+| 03 | [File sharing](03-file-sharing/) | Nextcloud, Samba (SMB) share, long-term backups |
+
 ## Background
 
 
@@ -81,13 +86,6 @@ No LXCs yet.
 | File Server | Debian 13 | 1 | 4 GB | Running | Nextcloud + Linux file share |
 <!-- | siem | – | – | – | Planned | SIEM | -->
 <!-- | local-ai | – | – | – | Planned | Local AI (GTX 1070 Ti) | -->
-
-## Projects
-
-| # | Project | Covers |
-|---|---|---|
-| 01 | [Networking](01-networking/) | pfSense, VLANs, SIEM (Future) |
-| 03 | [File sharing](03-file-sharing/) | Nextcloud, Linux shares |
 
 
 
