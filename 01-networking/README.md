@@ -88,7 +88,7 @@ I use the same question for the other server networks: which machine starts the 
 I applied the lockdown with small PHP scripts over SSH using pfSense's configuration functions to read the existing rules, update them, save the configuration and reload the filter. I tested from the client side as well. Seeing the admin page time out from Home and then opening it from Management told me more than a successful save alone.
 
 
-### What broke
+### Roadblocks
 
 - **New NIC wouldn't attach.** Proxmox holds network changes until you click *Apply Configuration*. After that, pfSense only saw the card after a full VM stop/start, not a reboot.
 - **Pasted scripts hung.** pfSense defaults to `tcsh`. Typing `sh` first fixed it.
