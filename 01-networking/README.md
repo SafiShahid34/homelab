@@ -121,7 +121,7 @@ flowchart TB
     home["Home SSID"] -->|"untagged"| ap["Ubiquiti AP"]
     vpn["VPN SSID"] -->|"VLAN 50"| ap
     ap -->|"PoE + patch panel"| sw["Cisco 2960X"]
-    sw -->|"Trunk<br/>Home + VLAN 50"| bridge["NIC 2<br/>Proxmox LAN bridge"]
+    sw -->|"Trunk<br/>Home + VLAN 50"| bridge["NIC 2<br/>Proxmox <br/>LAN bridge"]
     bridge --> lan["pfSense<br/>Home"]
     bridge --> wifi["pfSense<br/>VPNWIFI"]
     lan --> isp["ISP exit"]
