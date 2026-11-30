@@ -32,10 +32,10 @@ The Proxmox host has two drives with two jobs. The 250 GB SSD runs Proxmox and t
 
 The File Server gets one disk from each. Its 16 GB boot disk on the SSD runs Debian 13, and its 1 TB data disk on the HDD holds everything worth keeping. Inside Debian, I split the data disk into separate partitions for Samba and Nextcloud, because they grow differently: copying a big folder from my laptop shouldn't eat the space Nextcloud's database needs. I left about 372 GB unallocated instead of guessing which service will need it first.
 
-Two details make the VM more forgiving:
+Two settings make the VM easier to recover and safer to use:
 
-- **It still boots if the data disk goes missing.** The data partitions are mounted with `nofail` and a short timeout, so Debian comes up and I can investigate. The trade-off is that "the VM is running" no longer guarantees "the files are mounted."
-- **The share is just storage.** The Samba partition is mounted with `nodev` and `nosuid`, so Linux ignores device files and elevated permissions on it.
+- **It boots even if the data disk is missing.** If that disk dies or gets disconnected, Debian still starts instead of hanging at boot, so I can log in and fix it. The catch is that a running VM doesn't prove my files are there, so I check that the disk is mounted, not just that the VM is up.
+- **Files on the share can't do anything sneaky.** The share is mounted with `nodev` and `nosuid`, so a file on it can't pretend to be hardware or run with admin rights, even if someone uploads one built to try. It just holds files.
 
 All of this gives me flexibility, but not redundancy. Both partitions still sit on the same physical HDD, and that's the biggest gap I'm working to close (see the last section).
 
